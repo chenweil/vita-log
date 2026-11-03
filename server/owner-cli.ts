@@ -2,7 +2,7 @@ import { randomBytes, scryptSync } from 'node:crypto';
 import { resolve } from 'node:path';
 import { createOwnerCredential } from '../functions/_lib/owner-credentials';
 import { describeCredentialProblem } from '../functions/_lib/password';
-import { describePasswordProblem, MIN_PASSWORD_LENGTH } from './credential-policy';
+import { describePasswordProblems, PASSWORD_REQUIREMENT_SUMMARY } from './credential-policy';
 import { SqliteStore } from './store';
 
 /**
@@ -25,7 +25,7 @@ const USAGE = [
   '  npm run owner -- sqlite-set <username>            预置或轮换本机 SQLite 的本人账号',
   '',
   '密码从 VITA_OWNER_PASSWORD 环境变量或标准输入读取，不接受命令行参数。',
-  `密码至少 ${MIN_PASSWORD_LENGTH} 个字符，且不得是明显的低熵串或常见弱口令。`,
+  `密码要求：${PASSWORD_REQUIREMENT_SUMMARY}。`,
   '示例：printf %s "$NEW_PASSWORD" | npm run owner -- sqlite-set owner',
 ].join('\n');
 
@@ -53,8 +53,20 @@ function assertUsable(password: string): void {
   // The historical credential is considered exposed, so a weak password is not
   // something worth persisting. Refusing here is better than accepting it and
   // forgetting that the value is guessable.
-  const problem = describePasswordProblem(password);
-  if (problem) throw new Error(problem);
+  //
+  // Every violation is listed at once, with the numbers behind it. Reporting
+  // only the first one turns a single fix into a guessing game: the owner clears
+  // the length floor, reruns, and only then learns the distinct-character rule
+  // exists — one round trip per rule, on the one command that has to work.
+  const problems = describePasswordProblems(password);
+  if (problems.length === 0) return;
+  throw new Error([
+    `密码不符合要求（共 ${problems.length} 项，需全部满足）：`,
+    ...problems.map((problem, index) => `  ${index + 1}. ${problem}`),
+    '',
+    `要求：${PASSWORD_REQUIREMENT_SUMMARY}。`,
+    '四个随机单词组成的短语可以直接通过，例如 shape harbor lantern meadow（自行改写，不要照抄）。',
+  ].join('\n'));
 }
 
 const [command, username, ...extra] = process.argv.slice(2);

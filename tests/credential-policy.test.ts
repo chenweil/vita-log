@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describePasswordProblem, MIN_PASSWORD_LENGTH } from '../server/credential-policy';
+import { describePasswordProblem, describePasswordProblems, MIN_DISTINCT_CHARACTERS, MIN_PASSWORD_LENGTH, PASSWORD_REQUIREMENT_SUMMARY } from '../server/credential-policy';
 
 describe('本人凭据的密码门槛', () => {
   it('接受 4 个词左右的随机短语', () => {
@@ -15,7 +15,7 @@ describe('本人凭据的密码门槛', () => {
     // OWASP's recommendation, leaving entropy as the lever that still moves an
     // offline attack by orders of magnitude.
     expect(MIN_PASSWORD_LENGTH).toBe(20);
-    expect(describePasswordProblem('a'.repeat(MIN_PASSWORD_LENGTH - 1))).toContain('至少需要 20 个字符');
+    expect(describePasswordProblem('a'.repeat(MIN_PASSWORD_LENGTH - 1))).toContain(`至少需要 ${MIN_PASSWORD_LENGTH} 个`);
     expect(describePasswordProblem('a'.repeat(MIN_PASSWORD_LENGTH))).toContain('不同字符');
   });
 
@@ -37,13 +37,43 @@ describe('本人凭据的密码门槛', () => {
   });
 
   it('超长输入被拒绝，不让 KDF 承担无界输入', () => {
-    expect(describePasswordProblem('x'.repeat(1025))).toBe('密码过长');
+    expect(describePasswordProblems('x'.repeat(1025))).toContainEqual(expect.stringContaining(`最多 1024 个`));
   });
 
   it('空密码得到长度理由，而不是被判为可用', () => {
     // The login route's own floor is only there to keep implausible input out of
     // the KDF; this one is the policy, and it must never wave an empty password
     // through to a credential that cannot be protected by anything.
-    expect(describePasswordProblem('')).toContain('至少需要 20 个字符');
+    expect(describePasswordProblem('')).toContain(`至少需要 ${MIN_PASSWORD_LENGTH} 个`);
+  });
+
+  it('一次报告全部问题，而不是每跑一次只暴露一条规则', () => {
+    // Reporting one violation at a time costs the owner a full round trip per
+    // rule, on the one command that has to work. Both defects are visible here
+    // only because the short password also trips the weak-substring rule.
+    const problems = describePasswordProblems('mypassword12');
+    expect(problems).toHaveLength(2);
+    expect(problems[0]).toContain('当前 12 个字符');
+    expect(problems[0]).toContain(`还差 ${MIN_PASSWORD_LENGTH - 12} 个`);
+    expect(problems[1]).toContain('password');
+    // The singular accessor is the first of these, not a different opinion.
+    expect(describePasswordProblem('mypassword12')).toBe(problems[0]);
+  });
+
+  it('合规密码没有任何问题可报', () => {
+    expect(describePasswordProblems('correct horse battery staple')).toEqual([]);
+  });
+
+  it('门槛常量与文案一致，不靠手写数字', () => {
+    // The messages name both floors, so a raised floor that the prose does not
+    // follow would quietly tell the owner their already-long password is short.
+    // Checked across the whole list: each floor is reported by a different item.
+    const problems = describePasswordProblems('');
+    expect(problems[0]).toContain(String(MIN_PASSWORD_LENGTH));
+    expect(problems[1]).toContain(String(MIN_DISTINCT_CHARACTERS));
+    // The usage/help line and the rejection line are the same sentence, so a
+    // floor raised in one place cannot leave the other telling a stale story.
+    expect(PASSWORD_REQUIREMENT_SUMMARY).toContain(String(MIN_PASSWORD_LENGTH));
+    expect(PASSWORD_REQUIREMENT_SUMMARY).toContain(String(MIN_DISTINCT_CHARACTERS));
   });
 });
