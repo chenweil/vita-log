@@ -827,7 +827,7 @@ function renderWeightChart(records: WeightRecord[]): string {
     return { x, y, record };
   });
   const path = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ');
-  const circles = points.map((point) => `<circle cx="${point.x}" cy="${point.y}" r="4" /><text x="${point.x}" y="${point.y - 12}" text-anchor="middle">${formatNumber(point.record.weightKg)}</text>`).join('');
+  const circles = points.map((point) => `<circle cx="${point.x}" cy="${point.y}" r="4" /><text x="${point.x}" y="${point.y - 12}" text-anchor="middle">${formatNumber(point.record.weightKg)}<tspan class="point-unit"> kg</tspan></text>`).join('');
   const labels = points.map((point) => `<text class="axis-label" x="${point.x}" y="200" text-anchor="middle">${point.record.date.slice(5)}</text>`).join('');
   return `<div class="chart-wrap"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="体重趋势折线图"><line class="grid-line" x1="26" y1="42" x2="654" y2="42" /><line class="grid-line" x1="26" y1="104" x2="654" y2="104" /><line class="grid-line" x1="26" y1="166" x2="654" y2="166" /><path class="trend-line" d="${path}" /><g class="trend-points">${circles}</g><g>${labels}</g></svg></div>`;
 }
@@ -840,12 +840,20 @@ function renderMeasurementChart(records: HealthSnapshot['measurements']): string
   const max = Math.max(...values) + 1;
   const width = 680;
   const height = 210;
-  const pointsFor = (key: 'waistCm' | 'hipCm') => sorted.map((record, index) => ({ x: 26 + (index * (width - 52)) / (sorted.length - 1), y: height - 26 - ((record[key] - min) / (max - min)) * (height - 52) }));
+  // 上下各留出空间放节点数字：顶部 34，底部 168，日期标签仍在 200
+  const pointsFor = (key: 'waistCm' | 'hipCm') => sorted.map((record, index) => ({ x: 26 + (index * (width - 52)) / (sorted.length - 1), y: height - 42 - ((record[key] - min) / (max - min)) * (height - 76) }));
   const waist = pointsFor('waistCm');
   const hip = pointsFor('hipCm');
   const path = (points: Array<{ x: number; y: number }>) => points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ');
+  // 数字放在两点连线的外侧：靠上的那条标在上方，靠下的那条标在下方，避免两条曲线贴近时数字重叠
+  const points = sorted.map((record, index) => {
+    const waistPoint = waist[index];
+    const hipPoint = hip[index];
+    const waistAbove = waistPoint.y <= hipPoint.y;
+    return `<circle class="waist-point" cx="${waistPoint.x}" cy="${waistPoint.y}" r="4" /><circle class="hip-point" cx="${hipPoint.x}" cy="${hipPoint.y}" r="4" /><text class="waist-label" x="${waistPoint.x}" y="${waistAbove ? waistPoint.y - 10 : waistPoint.y + 16}" text-anchor="middle">${formatNumber(record.waistCm)}</text><text class="hip-label" x="${hipPoint.x}" y="${waistAbove ? hipPoint.y + 16 : hipPoint.y - 10}" text-anchor="middle">${formatNumber(record.hipCm)}</text>`;
+  }).join('');
   const labels = sorted.map((record, index) => `<text class="axis-label" x="${waist[index].x}" y="200" text-anchor="middle">${record.date.slice(5)}</text>`).join('');
-  return `<div class="chart-wrap"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="腰围与臀围趋势折线图"><line class="grid-line" x1="26" y1="42" x2="654" y2="42" /><line class="grid-line" x1="26" y1="104" x2="654" y2="104" /><line class="grid-line" x1="26" y1="166" x2="654" y2="166" /><path class="trend-line measure-waist" d="${path(waist)}" /><path class="trend-line measure-hip" d="${path(hip)}" /><g>${labels}</g></svg></div><div class="legend"><span><i class="on"></i>腰围（cm）</span><span><i class="on amber"></i>臀围（cm）</span></div>`;
+  return `<div class="chart-wrap"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="腰围与臀围趋势折线图"><line class="grid-line" x1="26" y1="42" x2="654" y2="42" /><line class="grid-line" x1="26" y1="104" x2="654" y2="104" /><line class="grid-line" x1="26" y1="166" x2="654" y2="166" /><path class="trend-line measure-waist" d="${path(waist)}" /><path class="trend-line measure-hip" d="${path(hip)}" /><g class="trend-points measure-points">${points}</g><g>${labels}</g></svg></div><div class="legend"><span><i class="on"></i>腰围（cm）</span><span><i class="on amber"></i>臀围（cm）</span></div>`;
 }
 
 function renderStepChart(records: HealthSnapshot['steps']): string {
