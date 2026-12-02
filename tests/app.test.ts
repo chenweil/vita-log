@@ -290,6 +290,37 @@ describe('static application boundary', () => {
     expect(container.querySelector('[aria-label="腰围与臀围趋势折线图"]')).not.toBeNull();
   });
 
+  it('labels every chart point with its value, and weight with its unit', async () => {
+    const container = document.createElement('div');
+    document.body.append(container);
+    const snapshot = createEmptySnapshot('2026-09-28T00:00:00.000Z');
+    snapshot.weights.push(
+      { id: 'w1', date: '2026-10-02', weightKg: 76.4, bodyfatPercent: 24, note: '', createdAt: '2026-09-28T00:00:00.000Z', updatedAt: '2026-09-28T00:00:00.000Z' },
+      { id: 'w2', date: '2026-10-03', weightKg: 75.8, bodyfatPercent: 24, note: '', createdAt: '2026-09-28T00:00:00.000Z', updatedAt: '2026-09-28T00:00:00.000Z' },
+    );
+    snapshot.measurements.push(
+      { id: 'm1', date: '2026-10-02', waistCm: 91, hipCm: 101, note: '', createdAt: '2026-09-28T00:00:00.000Z', updatedAt: '2026-09-28T00:00:00.000Z' },
+      { id: 'm2', date: '2026-10-03', waistCm: 90, hipCm: 100, note: '', createdAt: '2026-09-28T00:00:00.000Z', updatedAt: '2026-09-28T00:00:00.000Z' },
+    );
+    mountApp(container, new FakeRepository({ snapshot, status: 'loaded', scope: 'owner' }), new FakeAuthUnlocked());
+    await Promise.resolve();
+
+    const weightChart = container.querySelector('[aria-label="体重趋势折线图"]');
+    if (!weightChart) throw new Error('weight chart missing');
+    expect(weightChart.textContent).toContain('76.4');
+    expect(weightChart.textContent).toContain('75.8');
+    expect(weightChart.textContent, '体重节点要带单位').toContain('kg');
+
+    const measureChart = container.querySelector('[aria-label="腰围与臀围趋势折线图"]');
+    if (!measureChart) throw new Error('measure chart missing');
+    // 每个围度节点都要标数值，腰围与臀围各自一条
+    expect(measureChart.textContent).toContain('91');
+    expect(measureChart.textContent).toContain('101');
+    expect(measureChart.textContent).toContain('90');
+    expect(measureChart.textContent).toContain('100');
+    expect(measureChart.querySelectorAll('.measure-points circle').length).toBe(4);
+  });
+
   it('saves a diet record and shows its nutrition target summary in owner mode', async () => {
     const container = document.createElement('div');
     document.body.append(container);

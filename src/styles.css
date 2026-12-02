@@ -120,6 +120,11 @@ h2 { margin: 3px 0 0; color: var(--primary-deep); font: 700 22px Georgia, "Songt
 .target-line { stroke: #b4472e; stroke-width: 1.5; stroke-dasharray: 5 5; }
 .trend-points circle { fill: var(--card); stroke: var(--accent); stroke-width: 2; }
 .trend-points text { fill: var(--ink-2); font: 11px -apple-system, sans-serif; }
+.trend-points .point-unit { fill: var(--ink-3); font-size: 9px; }
+.measure-points .waist-point { stroke: var(--primary); }
+.measure-points .hip-point { stroke: var(--accent); }
+.measure-points .waist-label { fill: var(--primary); }
+.measure-points .hip-label { fill: var(--accent); }
 .axis-label { fill: var(--ink-3); font: 10px -apple-system, sans-serif; }
 .empty-chart { display: grid; place-items: center; min-height: 185px; color: var(--ink-3); text-align: center; }
 .empty-chart span { color: var(--primary); font-size: 46px; line-height: 1; }
