@@ -38,6 +38,7 @@
 
 - [`docs/adr/0001-sqlite-local-persistence.md`](docs/adr/0001-sqlite-local-persistence.md)：SQLite 持久化层
 - [`docs/adr/0002-cloudflare-realtime-public-access.md`](docs/adr/0002-cloudflare-realtime-public-access.md)：云端实时访问与写入授权
+- [`docs/adr/0003-agent-ingest-machine-write-channel.md`](docs/adr/0003-agent-ingest-machine-write-channel.md)：Agent 与机器写入通道
 - [`.scratch/independent-web-v1/spec.md`](.scratch/independent-web-v1/spec.md) 及 `issues/`：第一阶段 spec 与票据
 
 需求基线与第一版设计文稿（`轻盈计划独立部署_初期需求.md`、`轻盈计划独立部署_设计文稿.md`）只在本机保留，不随公开仓库发布。
@@ -128,6 +129,7 @@ Cloudflare 首次部署和切换按 [部署验收流程](docs/cloudflare-cutover
 
 - [ ] **目标环境发布验收**（[票据 07](.scratch/independent-web-v1/issues/07-release-migration-verification.md)）：部署到真实静态托管、真实浏览器桌面与移动流程验证、旧 Workbuddy 页面确认下线。仓库内可复跑的发布门禁（`npm run verify:release`）已经就位，缺的是目标 URL 和真实浏览器证据——见 [`docs/release-verification.md`](docs/release-verification.md) 的外部验收清单。
 - [ ] **Cloudflare 实时公开读取与服务端编辑授权**（[票据 06.1](.scratch/independent-web-v1/issues/06.1-realtime-public-read-server-auth.md)）：访客读取服务端最新数据，本人凭密码登录后才能编辑。方案已定，见 [ADR-0002](docs/adr/0002-cloudflare-realtime-public-access.md)——Cloudflare Pages + Pages Functions + D1，D1 为唯一在线事实来源，本机 SQLite 退为离线备份/恢复副本。票据 06 的静态只读快照继续保留，但只作为非实时分享。
+- [ ] **Agent 与机器写入通道**（[spec](.scratch/agent-ingest/spec.md)）：让步数、体重、饮食、围度不经过网页表单也能入库。iPhone 快捷指令与 Agent 识别走同一条 `POST /api/ingest` 机器通道，独立令牌认证、服务端自然键合并（同键覆盖）。方案已定，见 [ADR-0003](docs/adr/0003-agent-ingest-machine-write-channel.md)。
 
 ## 隐私
 
